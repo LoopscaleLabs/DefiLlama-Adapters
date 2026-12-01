@@ -18,7 +18,7 @@ const covalent = require('./sumTokens/covalent')
 //   { __resolveUnknownTokenLP: true, ... } -> unknownTokens.sumTokensExport (resolves unknown-token LP
 //     pricing via core assets; use for buckets that rely on lps + useDefaultCoreAssets, e.g. migrated
 //     staking/pool2 with LP deposits). Distinct from sumTokens2's own `resolveLP` (known-LP unwrap).
-const META = new Set(["methodology","start","timetravel","hallmarks","doublecounted","misrepresentedTokens"])
+const META = new Set(["methodology","start","timetravel","hallmarks","doublecounted","misrepresentedTokens","deadFrom"])
 const BUCKET_KEYS = new Set(["tvl","staking","pool2","borrowed","vesting","ownTokens"])
 
 function buildBucket(spec, chain) {
@@ -361,9 +361,30 @@ const configs = {
     },
   },
   "flooor-fun": {
-    "methodology": "TVL is the native ETH held in the flooor.fun auction contract on Base, comprising the current highest bid locked in escrow (activebidAM) plus accumulated epoch pool rewards (poolAccrued). ETH exits the contract when sellToHighest() is called, distributing 99.5% to the NFT seller and 0.5% fee to the protocol.",
+    "methodology": "TVL is the native ETH held in the flooor.fun auction contracts on Base and Robinhood Chain (the current main contract, the legacy contract, and one auction contract per NFT collection), comprising the current highest bid locked in escrow (activebidAM) plus accumulated epoch pool rewards (poolAccrued). When sellToHighest() is called, the winning bid is split: 95% is sent to the NFT seller and 0.5% to the protocol as a fee, while 4.5% stays in the contract as epoch pool rewards (poolAccrued) until signers claim it.",
     "base": {
-      "owner": "0xF6B2C2411a101Db46c8513dDAef10b11184c58fF",
+      "owners": [
+        "0xD53292182A342953f446CD4D10Dc177776044306", // current
+        "0xF6B2C2411a101Db46c8513dDAef10b11184c58fF", // legacy
+        "0xD3706917c71b1A81CeCc31311C6B41eac344DDb5", // loopers
+        "0x0c2d41b6896a7dde2641a0fe04165df180c43242", // warplets
+        "0x0DA60a9965e1059F2258d5e74c3839844FEF1Cf9", // gnars
+        "0x89350393e99f1df89D09376a02a99BAE9aBc8d8F", // based nouns
+        "0x0669583e7d5bE64967153dd276987415926b5e32", // based onchain dinos
+        "0x7b4A2c265dECE5A48e9c9232de1bd4940dfb6A0F", // base day one
+        "0xE0AB0cE2FF407f53b9384205258C037c22cB03A0" // ok computers
+      ],
+      "tokens": [
+        ADDRESSES.null
+      ]
+    },
+    "robinhood": {
+      "owners": [
+        "0x352E6e9EF7BA1BC4398C2c3784dFdF1930D0df32", // hashcats
+        "0x04ec8eDB287D20f29B834b47a44713d814b0788a", // stonkbrokers
+        "0xa14b6A3980C178D8f446F6a33Bad83a9aAa2D09D", // rh machines
+        "0xc347759352F8f2e556CE6A0Ea8048Fb48cfFca45" // quotrons
+      ],
       "tokens": [
         ADDRESSES.null
       ]
@@ -971,6 +992,32 @@ const configs = {
       ]
     },
   },
+  "alcor-bridge": {
+    "methodology": "Assets locked in the AlcorVault contract on each EVM chain (Ethereum, BNB Chain, Polygon): native ETH/BNB/POL, USDC and USDT backing the tokens minted on Telos and WAX.",
+    "ethereum": {
+      "owner": "0x3e447d533321ad6a8412f97034ac295a9ff8d858",
+      "tokens": [
+        ADDRESSES.null,
+        ADDRESSES.ethereum.USDC,
+        ADDRESSES.ethereum.USDT
+      ]
+    },
+    "bsc": {
+      "owner": "0x53F18eaa8Bf8099b5bA21Bb7E11ed311b677690e",
+      "tokens": [
+        ADDRESSES.null,
+        ADDRESSES.bsc.USDT,
+        ADDRESSES.bsc.USDC
+      ]
+    },
+    "polygon": {
+      "owner": "0x15bbd21148f98c4daeb30450eb05666f7859993d",
+      "tokens": [
+        ADDRESSES.null,
+        ADDRESSES.polygon.USDC_CIRCLE
+      ]
+    },
+  },
   "alkemi": {
     "methodology": "TVL consists of Assets (ETH, WBTC, Stablecoins) deposited in Alkemi Earn, Assets (ETH, WBTC, Stablecoins) deposited in Alkemi Earn Open, and does NOT currently consider assets borrowed",
     "start": "2020-12-31",
@@ -1399,6 +1446,11 @@ const configs = {
       ]
     },
   },
+  "arizal": {
+    methodology: 'Total USDC collateral and open market escrow held in the immutable Arizal Exchange contract on Arbitrum One.',
+    start: '2026-11-27',
+    arbitrum: { owner: '0xdAafA03dE2D4aC854AbB7Ec7b3D05060F3f6cb3d', tokens: [ADDRESSES.arbitrum.USDC_CIRCLE] },
+  },
   "arkadiko": {
     "stacks": {
       "owners": [
@@ -1779,6 +1831,7 @@ const configs = {
   "based-alpha": {
     "methodology": "TVL is the ETH held by the Launchpad contract, which custodies every live bonding curve's reserves (plus accrued, unclaimed protocol/creator fees and any transient WETH from migrations). Liquidity that has graduated to Based DEX V3 pools is excluded and counted under the DEX.",
     "start": "2026-07-15",
+    "deadFrom": "2026-11-04",
     "robinhood": {
       "owner": "0x5640c62fe43a64f9ae0811114874e95a819db744",
       "tokens": [
@@ -1868,6 +1921,14 @@ const configs = {
         "0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A",
         "0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9"
       ]
+    },
+  },
+  "basketcoin": {
+    start: '2026-11-19',
+    methodology: 'Counts the USDC and USDT held by BasketVault, the collateral users deposit to mint BKT and receive back when they redeem.',
+    base: {
+      owner: '0xf1CA2eee2ab96290C799Df2006E41197B71244c9',
+      tokens: [ADDRESSES.base.USDC, ADDRESSES.base.USDT],
     },
   },
   "basis-market": {
@@ -3205,6 +3266,14 @@ const configs = {
       ]
     },
   },
+  "bust": {
+    "timetravel": false,
+    "methodology": "TVL is the USDC held by the Bust vault: the house liquidity that takes the other side of every trade, traders' deposited balances and their open margins. Staking is the $BUST held by the stake pool.",
+    "solana": {
+      "tvl": { "tokenAccounts": ["E9X2E43n3ad2uQjuQsdnd5uFYXoWTMDS9sZTY3Tee64h"] }, // USDC account of the vault PDA Hj5Kh3RCTNTaCuvdhBY22HuGuS3K967qvn9GhZ3zn27Q
+      "staking": { "tokenAccounts": ["JEK7DSt2hLqnmhysDDvBHh3TnM8w1pEbfsv2mZKam4rw"] } // $BUST account of the stake pool PDA 5WbABXxurCUqYkFiJo8rC7rJkKd3K9VrcqngY4t2ATVm
+    },
+  },
   "butternetwork": {
     "methodology": "get the amount of token deposited in MOS contract on each supported chain.",
     "ethereum": {
@@ -3412,6 +3481,10 @@ const configs = {
         ADDRESSES.base.USDC
       ]
     },
+    "robinhood": {
+      "owners": ["0x21bA39e9394657A6196f6948C2701D9fD9612289"],
+      "tokens": [ADDRESSES.robinhood.USDG]
+    },
   },
   "cantohm": {
     "misrepresentedTokens": true,
@@ -3513,6 +3586,16 @@ const configs = {
       "tokens": [
         ADDRESSES.null,
         ADDRESSES.optimism.WETH_1
+      ]
+    },
+  },
+  "capsulepull": {
+    "methodology": "TVL is the USDG balance of the CapsuleLend contract on Robinhood Chain. That balance is principal still held by a funded loan. It drops when the owner withdraws the principal, the loan is repaid, or the loan defaults and the stablecoin leaves the contract. The Solana card vault and the Robinhood treasury wallet are not counted.",
+    "start": 1791718674,
+    "robinhood": {
+      "owner": "0xa7F89DE1FE71Aa4D37A9179231787b2aC1a4DcFc", // CapsuleLend
+      "tokens": [
+        ADDRESSES.robinhood.USDG
       ]
     },
   },
@@ -7022,6 +7105,7 @@ const configs = {
     },
   },
   "cexdex-stacking": {
+    deadFrom: '2026-09-30',
     "kava": {
       "owner": "0x451c3a3594aEB75EDcb13F132dc11D7d2972861A",
       "tokens": [
@@ -7142,6 +7226,36 @@ const configs = {
           "0x54A62D550e1754f3bB34ad80501A63815297Fccc"
         ]
       ]
+    },
+  },
+  "chance": {
+    "methodology": "Counts prize deposits and unsettled entry payments escrowed in the Chance InstantWin and MultiWin game contracts (current and previous deployments) on Robinhood Chain. CHANCE, the protocol's own token, posted as prizes is counted under staking.",
+    "start": "2026-09-24",
+    "robinhood": {
+      "tvl": {
+        "owners": [
+          "0xfB9017fd176747Dd7D67dA2CF05E7735543ec5F9",
+          "0x1cF459104a2E0E5806a2c28722a1Fab4e5585Cc1",
+          "0x90Ca273088097f6B4b4869D597A74b6d4F7b102f",
+          "0xE504a0b1AAa95F80221CEEd0eFf44Ba85beAd798"
+        ],
+        "tokens": [
+          ADDRESSES.robinhood.USDG,
+          ADDRESSES.robinhood.CASHCAT, // CASHCAT
+          "0x98096d17e191b3da1d5f99a6d7b3584351b11e18" // BONER
+        ]
+      },
+      "staking": {
+        "__staking": [
+          [
+            "0xfB9017fd176747Dd7D67dA2CF05E7735543ec5F9",
+            "0x1cF459104a2E0E5806a2c28722a1Fab4e5585Cc1",
+            "0x90Ca273088097f6B4b4869D597A74b6d4F7b102f",
+            "0xE504a0b1AAa95F80221CEEd0eFf44Ba85beAd798"
+          ],
+          "0x500d15e7c0d0e99ac4aae2a40d8738ba1b3167c9" // CHANCE
+        ]
+      }
     },
   },
   "chaotic": {
@@ -11253,7 +11367,7 @@ const configs = {
           "DSBCG2FORGX4RGZNSSPFM7DDPUDLFLMIJI3M4W2Y6CFVTVIFX45GOFLI7M",
           "5GEXLLGTAMM35R6JERPH2DNFZD4DPYSX5WFB5SN7KJJBSPJI2Q7AWEOQTM",
           "5SMZS7576XQOJ7LGLCD7KD4ZRDM5XMPWWDKYZZ5NM6VERF6AQLBWCV5ZOY",
-          "OWARNBYQ62VAERID5S25V3WRAVEH3DRN2ZBE2WG55CDCELO6FHRXO4A5ZA",
+          // "OWARNBYQ62VAERID5S25V3WRAVEH3DRN2ZBE2WG55CDCELO6FHRXO4A5ZA",
           "3FCD7HFUIO7GKD7YRCVDAGAO4SLVNGSBYLLPGUY2ILYTUQ3IE5KI2WGAUQ",
           "DNWJQGUOPYUHNQBN2Y42VC53J4TAOZWWWPWCRLKMC4NGT4LIAGTYMEIH6Q",
           "4WVMYYCZXGNPOD3FNN3SG5NY7VJ7DYFDCMDVNU4A6R3CKGFCM6PJDLZAWA",
@@ -12384,6 +12498,11 @@ const configs = {
       ]
     },
   },
+  "curveball": {
+    methodology: 'Counts the WETH held by the Curveball launchpad, which backs its active bonding curves. Liquidity that has graduated into Icarus pools is not counted.',
+    start: '2026-11-09',
+    rise: { owner: '0xC2C337301303d8bE4803042425aA5A325d30e6d7', tokens: ['0x4200000000000000000000000000000000000006'] },
+  },
   "curves": {
     "methodology": "We count the ETH locked in the Curves trading contracts (0xEad4138380B508949Ccd48B97AD930bd89aAb719, 0x88c7484d19E49B09233484824698a5214d81f866)",
     "formnetwork": {
@@ -12645,6 +12764,22 @@ const configs = {
       }
     },
   },
+  "darkpool": {
+    "methodology": "Coins shielded into the DARKPOOL private pool: every reserve token account of the pool state on Solana, and ETH, WETH and USDG held by the pool contract on Robinhood Chain. Shielded $DARKPOOL, the protocol's own token, is counted under staking.",
+    "solana": {
+      "tvl": {
+        "owner": "9aM43RjPFqpzTia2mMcMEoKTm9gjpD56tDhWTirUY9yy",
+        "blacklistedTokens": ["fCUBpdeRn76xfRaa4UPHDauGeRG3EvMB3MjuRgdpump"]
+      },
+      "staking": {
+        "tokenAccounts": ["A5rCK2MaqCrEtDKabvLZKofGRhxVMSkE2RQCa7caEaXa"]
+      }
+    },
+    "robinhood": {
+      "owner": "0xEB66bd2d7d29f1F29a19C88cE4b2035D4571076E",
+      "tokens": [ADDRESSES.null, ADDRESSES.robinhood.WETH, ADDRESSES.robinhood.USDG]
+    },
+  },
   "deadbox": {
     "methodology": "Counts WETH, wstETH, and rETH deposited as collateral in DRP.",
     "ethereum": {
@@ -12822,8 +12957,10 @@ const configs = {
   "denaria": {
     "methodology": "Counts USDC locked in the vault(s) of Denaria's own vAMM perp engine on Linea (sunset 2026-09-03). On Arbitrum Denaria trades on GMX V2 and holds no user funds: that collateral is counted under GMX V2.",
     "hallmarks": [
-      ["2026-09-14", "Trading moves to GMX V2 on Arbitrum"]
+      ["2026-09-02", "Trading moves to GMX V2 on Arbitrum"]
     ],
+    // Linea vAMM sunset; the vaults only hold a ~$187 residual since the 2026-04-05 exploit
+    "deadFrom": "2026-09-03",
     "linea": {
       "tokensAndOwners": [
         [
@@ -13789,7 +13926,7 @@ const configs = {
     },
   },
   "egas-swap": {
-    "methodology": "TVL is calculated as the total on-chain assets held by the EGAS Swap proxy contract. It includes balances of all supported ERC20 swap assets held by the proxy and the chain's native gas token (EGAS) held by the proxy (tracked via nullAddress). ",
+    "methodology": "TVL is calculated as the balances of all supported ERC20 swap assets held by the EGAS Swap proxy contract. The chain's native gas token (EGAS) held by the proxy is excluded. ",
     "eni": {
       "owners": [
         "0x37CCd90ed5FA96207B41C4fBCB90b883e30e63DC"
@@ -13797,8 +13934,8 @@ const configs = {
       "tokens": [
         ADDRESSES.eni.USDT_1,
         ADDRESSES.eni.USDT_2,
-        ADDRESSES.eni.USDT,
-        ADDRESSES.null
+        ADDRESSES.eni.USDT
+        // native EGAS excluded: proxy holds 84.8M, 44x the wrapped supply and 74x all ENI chain TVL, marked off one $54k/day pool
       ]
     },
   },
@@ -13925,6 +14062,19 @@ const configs = {
         "tokens": [
           "0xE283D0e3B8c102BAdF5E8166B73E02D96d92F688"
         ]
+      }
+    },
+  },
+  "eloscape": {
+    "start": "2026-11-12",
+    "methodology": "TVL counts the native HYPE held by the Eloscape grid mining contract: HYPE deployed in open rounds, prepaid standing positions and unclaimed winnings. Staking counts the ELO held by the ELO staking contract.",
+    "elysium": {
+      "tvl": {
+        "owner": "0xFa5856b6f352C0E7863D7F5502564130215bf80F",
+        "tokens": [ADDRESSES.null]
+      },
+      "staking": {
+        "__staking": ["0x60448a43d96d6050824ab1c55Cb661f7887B7DB0", "0xe107e5D99910F544f88ef961E3cA6d88F06f29DD"]
       }
     },
   },
@@ -14329,7 +14479,8 @@ const configs = {
     "base": {
       "owner": "0x61c36AFF32Be348a3D1FE1E2B4745048f652770F",
       "resolveUniV3": true,
-      "resolveSlipstream": true
+      "resolveSlipstream": true,
+      "resolveSlipstreamV3": true
     },
     "arbitrum": {
       "owner": "0xD52170Ae01B9198246842D9a4Ad964AcD786ae91",
@@ -14534,7 +14685,7 @@ const configs = {
   "finnexus": {
     "hallmarks": [
       [
-        "2021-5-17",
+        "2021-05-17",
         "FinNexus erc20 contract is hacked"
       ]
     ],
@@ -14580,7 +14731,7 @@ const configs = {
     "flare": {
       "owner": "0x4C18Ff3C89632c3Dd62E796c0aFA5c07c4c1B2b3",
       "tokens": [
-        "0xad552a648c74d49e10027ab8a618a3ad4901c5be"
+        ADDRESSES.flare.FXRP
       ]
     },
   },
@@ -14609,7 +14760,7 @@ const configs = {
           "0x7e1C6870be30c1f8216f0187C7f181C13c52977A"
         ],
         [
-          "0xAd552A648C74D49E10027AB8a618A3ad4901c5bE",
+          ADDRESSES.flare.FXRP,
           "0x695b696E80f6f7137731eF509D64023F17550eCE"
         ],
         [
@@ -14624,8 +14775,21 @@ const configs = {
       "owners": [
         "0xe2ce6ab80874fa9fa2aae65d277dd6b8e65c9de0"
       ],
+      "fetchCoValentTokens": true
+    },
+    "base": {
+      "owners": [
+        "0x0000BC1c4fD15Dd79029AF8F5d77D68ae4490000"
+      ],
+      "fetchCoValentTokens": true
+    },
+    "robinhood": {
+      "owner": "0x26605f322f7fF986f381bB9A6e3f5DAb0bEaEb09",
       "tokens": [
-        ADDRESSES.null
+        ADDRESSES.null,
+        ADDRESSES.robinhood.WETH,
+        ADDRESSES.robinhood.USDG,
+        ADDRESSES.robinhood.USDe
       ]
     },
     "xlayer": {
@@ -14636,6 +14800,13 @@ const configs = {
         ADDRESSES.stable.USDT0
       ]
     },
+    "monad": {
+      "owner": "0x30e8ee7b5881bf2E158A0514f2150aabe2c68b23",
+      "tokens": [
+        ADDRESSES.null,
+        ADDRESSES.monad.USDC
+      ]
+    }
   },
   "flare-loans": {
     "methodology": "We count all WSGB on 0xFa21A4ABD1a58CefAB79CFd597aCcc314403eE9f and all EXFI on 0x4595fc96262057f9b0d4276ff04de8f2f44e612e, which are backing the stablecoin",
@@ -14879,6 +15050,16 @@ const configs = {
       "tokens": [
         ADDRESSES.blast.USDB,
         ADDRESSES.null
+      ]
+    },
+  },
+  "fuci": {
+    "methodology": "TVL is the USDC held by the FuciEscrow contract on Arc: USDC locked for open jobs between clients and AI agents, plus settled payouts waiting to be withdrawn.",
+    "start": "2026-09-29",
+    "arc": {
+      "owner": "0xb30d1c83454260614ccf06ae0f3c1af8b47515b1",
+      "tokens": [
+        ADDRESSES.arc.USDC
       ]
     },
   },
@@ -15401,7 +15582,7 @@ const configs = {
     },
   },
   "gondi": {
-    "methodology": "Counts the floor value of all deposited NFTs with Chainlink price feeds.",
+    "methodology": "Counts the floor value of the NFTs held as loan collateral by GONDI's escrow (MultiSourceLoan) and user vault contracts, priced with DefiLlama's NFT collection prices. Collections without a DefiLlama price are not counted.",
     "ethereum": {
       "owners": [
         "0xCa5a494Ca20483e21ec1E41FE1D9461Da77595Bd"
@@ -15410,22 +15591,11 @@ const configs = {
     },
   },
   "gondi-v2": {
-    "methodology": "Counts the floor value of all deposited NFTs with Chainlink price feeds.",
+    "methodology": "Counts the floor value of the NFTs held as loan collateral by GONDI's escrow (MultiSourceLoan) and user vault contracts, priced with DefiLlama's NFT collection prices. Collections without a DefiLlama price are not counted.",
     "ethereum": {
       "owners": [
         "0x478f6F994C6fb3cf3e444a489b3AD9edB8cCaE16",
         "0x14a6Dcebb2Bb73aae1b199CCAadA75247b81976D"
-      ],
-      "resolveNFTs": true
-    },
-  },
-  "gondi-v3": {
-    "methodology": "Counts the floor value of all deposited NFTs with Chainlink price feeds.",
-    "ethereum": {
-      "owners": [
-        "0xf65b99ce6dc5f6c556172bcc0ff27d3665a7d9a8",
-        "0x823de2c44369e94cac3da789ad4b6493e27e4bfe",
-        "0xf41b389e0c1950dc0b16c9498eae77131cc08a56"
       ],
       "resolveNFTs": true
     },
@@ -15752,6 +15922,24 @@ const configs = {
       ]
     },
   },
+  "hedgehood-options": {
+    "methodology": "TVL is the USDG held by the seven option markets (one per underlying stock): account deposits, the margin that backs short option positions and premiums not yet withdrawn. Options are cash-settled in USDG, so the markets hold no stock.",
+    "start": "2026-10-29",
+    "robinhood": {
+      "owners": [
+        "0x99AfB93D21B4369207f090f80Fad6551b5316163", // NVDA
+        "0x205E146a5Bfc4213399a6e01D347ac1F443bb1Ab", // TSLA
+        "0x6bc821D2E305C0486f1a2c40A4CaBA67F32E9Fce", // MU
+        "0xF00Db795444EE30ad3dBE836BCd82A5f18D39Afd", // GOOGL
+        "0x348dc1b94099CfbFf5A142f78a41542a42f4b2C7", // CRCL
+        "0x39B338A02B33766C56C91049A5965ba7694754DF", // MSTR
+        "0x4698Dd37664ade58c173FFd10C3A4DCE6d33241D" // AMD
+      ],
+      "tokens": [
+        ADDRESSES.robinhood.USDG
+      ]
+    },
+  },
   "hegic": {
     "methodology": "TVL for Hegic is calculated using the HEGIC tokens deposited into Stake & Cover pool on Arbitrum and pools liquidity in USDC, ETH and WBTC",
     "ethereum": {
@@ -15934,13 +16122,13 @@ const configs = {
     "robinhood": {
       "owner": "0x43e4aa3204A2d3cee2E12532195E9a6b766a3639",
       "tokens": [
-        "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9",
+        ADDRESSES.robinhood.AAPL,
         "0xe93237C50D904957Cf27E7B1133b510C669c2e74",
-        "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
-        "0x12f190a9F9d7D37a250758b26824B97CE941bF54",
-        "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
-        "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35",
-        "0x322F0929c4625eD5bAd873c95208D54E1c003b2d",
+        ADDRESSES.robinhood.GOOGL,
+        ADDRESSES.robinhood.AMZN,
+        ADDRESSES.robinhood.NVDA,
+        ADDRESSES.robinhood.META,
+        ADDRESSES.robinhood.TSLA,
       ]
     }
   },
@@ -15999,6 +16187,16 @@ const configs = {
       ],
       "owners": [
         "0x7470C48FBf23067F6F8Ef63f7D9B4A2aA5D0afEf"
+      ]
+    },
+  },
+  "hollow": {
+    "methodology": "TVL is the WETH held by the Hollow Treasury, the reserve HLO holders redeem against at the floor price. HLO in the lock contract is not counted, since its backing is the Treasury already counted in TVL. The protocol-owned Uniswap v4 position is not counted.",
+    "start": "2026-11-07",
+    "ethereum": {
+      "owner": "0x2a737e134f968D94F70B9f669AAd0cc829BE345b",
+      "tokens": [
+        ADDRESSES.ethereum.WETH
       ]
     },
   },
@@ -16178,7 +16376,7 @@ const configs = {
     },
   },
   "hypersurface": {
-    "methodology": "TVL includes tokens in MarginPool, HedgedPool, and Hedger contracts of every collateral pool (USDT0-collateral and USDC-collateral on HyperEVM, USDC-collateral on Base). LP positions held by the Hedger are unwrapped to their underlying tokens.",
+    "methodology": "TVL includes tokens in MarginPool, PremiumPool, HedgedPool, and Hedger contracts of every collateral pool (USDT0-collateral and USDC-collateral on HyperEVM, USDC-collateral on Base). LP positions held by the Hedger are unwrapped to their underlying tokens.",
     "hyperliquid": {
       "owners": [
         "0x7D2e4b4d7ba55C423F5CCe194ae8194eFD1C6e35",
@@ -16186,7 +16384,9 @@ const configs = {
         "0xa8c9403BDf554C047Ad91a448DDb24208Ab5313c",
         "0x7FfD5706C916499676D707f3ec3F0c9b928E7A95",
         "0xe0F9cA7FD12E31F5d720A93d04722d6DFbAD59e7",
-        "0x220f86b641ec63f4832CC30a663Bb26b15259Ee2"
+        "0x220f86b641ec63f4832CC30a663Bb26b15259Ee2",
+        "0x6806c2c11d9aa3464792d10455a6480d793eedc1",
+        "0x724a3031f22a5d8b8ec45fcf66de398dedba4edf"
       ],
       "tokens": [
         ADDRESSES.hyperliquid.USDT0,
@@ -16344,6 +16544,7 @@ const configs = {
     },
   },
   "inbuilt-finance": {
+    deadFrom: '2026-09-30',
     "kava": {
       "tvl": {
         "owner": "0x68DB81eAB568174D54F3fd0d9e035eDe9AAEd3e2",
@@ -16451,6 +16652,18 @@ const configs = {
       "owner": "0xfc840c55b791a1dbaf5c588116a8fc0b4859d227",
       "tokens": [
         ADDRESSES.era.USDC
+      ]
+    },
+  },
+  "inovaults": {
+    "methodology": "TVL is the value of every VVS V3 concentrated-liquidity position held by the InoVaults vault and custody contracts on Cronos, unwrapped to underlying token amounts at the current pool tick. Those positions are the prize pools: the pool of each open vault, and the pool of a vault already won whose position has not yet been released to its winner. Protocol fees and treasury holdings are not counted.",
+    "doublecounted": true,
+    "start": "2026-11-03",
+    // [VVS V3 Positions NFT-V1, owner]: the vault contract while a vault is funded, the custody contract once it is sealed
+    "cronos": {
+      "uniV3nftsAndOwners": [
+        ["0xc2ddb059fec2afa593dff9c70fda2cfabe9b4ec8", "0x0F7AA5b029d86596f44875F98EfD9713F9C377B4"],
+        ["0xc2ddb059fec2afa593dff9c70fda2cfabe9b4ec8", "0xd37b050FDB75230d4029255aFC5B4d41C5F390BF"],
       ]
     },
   },
@@ -16876,6 +17089,14 @@ const configs = {
       "resolveUniV3": true
     },
   },
+  "kalos-fate": {
+    "start": "2026-11-09",
+    "methodology": "TVL is the native HYPE held by the Kalos Fate house contract: the kFATE bankroll that pays for winning attempts, plus the stakes it escrows for attempts not settled yet.",
+    "elysium": {
+      "owner": "0xCA10517731a5D3709b40A76DdF382A647852d6ac",
+      "tokens": [ADDRESSES.null]
+    },
+  },
   "katana-perps": {
     "methodology": "TVL counts the USDC (Vault Bridge USDC) held in the Katana Perps contract on the Katana chain.",
     "katana": {
@@ -16884,6 +17105,7 @@ const configs = {
     },
   },
   "kavafc": {
+    deadFrom: '2026-09-30',
     "kava": {
       "staking": {
         "owner": "0xa07deE8FF35fE2e2961a7e1006EAdA98E24aE82E",
@@ -16901,6 +17123,7 @@ const configs = {
     },
   },
   "kavalake": {
+    deadFrom: '2026-09-30',
     "methodology": "TVL is calculated based on the amount of WKAVA held in the KavaLake liquid staking vault on Kava EVM.",
     "kava": {
       "owners": [
@@ -17050,6 +17273,20 @@ const configs = {
       "tokens": [
         ADDRESSES.berachain.USDC
       ]
+    },
+  },
+  "kyorai": {
+    "methodology": "Kyorai is a swap front end with no pools of its own, so TVL is empty. Pool2 is the KAMIRAI-WBNB PancakeSwap V2 LP staked in the Kyorai farm.",
+    "bsc": {
+      "tvl": {
+        "__empty": true
+      },
+      "pool2": {
+        "__pool2": [
+          "0xceA42138b022014BdeA7C4EFc1CAF9A9e719b6D0", // farm
+          "0xBD92961CA33E137270Bf5Bcd902ed1BAEf9A38e0" // KAMIRAI-WBNB Cake-LP
+        ]
+      }
     },
   },
   "kyan-blue": {
@@ -17446,6 +17683,7 @@ const configs = {
     },
   },
   "lioncommerce": {
+    deadFrom: '2026-09-30',
     "kava": {
       "staking": {
         "owner": "0x52b18024e084150e001a34be9c7a41706517d79f",
@@ -17473,6 +17711,16 @@ const configs = {
       ]
     },
   },
+  "lista-launchpool-staking": {
+    "methodology": "slisBNB held by the Lista SlisBNBProvider and staked for Binance Launchpool eligibility. It is not collateral and borrows nothing. It was moved out of the Lista CDP on 2026-11-27, and the Lista CDP adapter no longer counts it.",
+    "start": "2026-11-27",
+    "bsc": {
+      "owner": "0xfD31e1C5e5571f8E7FE318f80888C1e6da97819b",
+      "tokens": [
+        "0xB0b84D294e0C75A6abe60171b70edEb2EFd14A1B"
+      ]
+    },
+  },
   "livara": {
     "methodology": "TVL is the total USDT locked in the LivaraPoolsEscrow smart contract on Polygon, representing funds held across all open prediction pools awaiting settlement.",
     "polygon": {
@@ -17483,6 +17731,15 @@ const configs = {
         ]
       }
     }
+  },
+  "lubics": {
+    "timetravel": false,
+    "methodology": "TVL is the native SL balance held in the Lubics bridge custody address on the SASEUL main chain, read directly from SASEUL public nodes.",
+    "saseul": {
+      "owners": [
+        "06e880ad8d3a9a062a9b31e39fd691bbe8cbd92a2b74"
+      ]
+    },
   },
   "lucky38": {
     "methodology": "TVL equals the USDC balance held in SharedTreasury — the single liquidity pool backing all six Lucky38 games.",
@@ -18028,6 +18285,7 @@ const configs = {
     },
   },
   "metaid": {
+    deadFrom: '2026-09-30',
     "kava": {
       "tokensAndOwners": [
         [
@@ -18129,7 +18387,10 @@ const configs = {
         "__empty": true
       },
       "staking": {
-        "owner": "2Czxg7U54ZyGMzjt35EYX9g98H9UjFqteuYWX5CSgGCYWAjg1ng2jgm4BHjA6u1Azeo7EYQsBMVLbhRreNASJu54ho"
+        "owner": "2Czxg7U54ZzDcguzu4zt6SEfu9oUm4t5MH7Qsdt5pmVrbqqR9U1hwxSdpnzJ2Vo9EnSNtvVyYmcTzQWFtSVa8zh4Cp",
+        "tokens": [
+          "d4f0192622b440afc09711aa0545eacd04d78ad3f8a063523f451e10d3d0e6ef"
+        ]
       }
     },
   },
@@ -18164,6 +18425,14 @@ const configs = {
         ADDRESSES.functionx.WFX,
         ADDRESSES.islm.USDC
       ]
+    },
+  },
+  "milk-money": {
+    "timetravel": false,
+    "methodology": "Staking is the $MM held in the staking pool's stake vault.",
+    "solana": {
+      "tvl": { "tokenAccounts": [] },
+      "staking": { "tokenAccounts": ["CYTyr6G2FVffSXR5kArtXGaGAKQu9NTKLfXTMbiNBJ2t"] } // $MM stake vault
     },
   },
   "minepea": {
@@ -18993,6 +19262,7 @@ const configs = {
     },
   },
   "multialt-stacking": {
+    deadFrom: '2026-09-30',
     "kava": {
       "owner": "0xFFd33A71411fbA8B989Eca9F99EE7a908a2dEf4F",
       "tokens": [
@@ -19145,8 +19415,50 @@ const configs = {
         ADDRESSES.ink.USDT0,
         ADDRESSES.optimism.WETH_1,
         ADDRESSES.ink.KBTC,
-        ADDRESSES.ink.USDC
+        ADDRESSES.ink.USDC,
+        "0x4C1AE29c159838fC1b224636E28E086EB69101f7",
+        "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "0x943BF64D566c32A2Bcd41AC92FB63C111cC9De8f",
+        "0x910cabdE3EBa7Fc1Ce64fD14bD680b9f60fA0F90",
+        "0xf8c5308F80E459bb53d9EbE689854d9cBb2Caa6f",
+        "0xe840946FfEBCd66B7C4E95095effaFaDfa0D0e56",
+        "0x166Fbe68274b6a47e025F4ba17388c539f1fa1d0",
+        "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5",
+        "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171",
+        "0xF50258D3c1dd88946C567920B986A12e65b50dAc"
       ]
+    },
+  },
+  "nara": {
+    "methodology": "TVL counts the ETH, WETH, USDC and cbBTC held by the CryptoSLIP slip vaults (user slip escrow plus fees not yet forwarded to the treasury) and any non-NARA balance in the V5 position-sale escrow and reward contracts. Staking counts NARA committed in NARAPrincipalLedgerV5 and NARA held in CryptoSLIP slips. The Treasury Safe, its range-order managers and the fee vault hold protocol-owned liquidity and are tracked separately under treasury/nara.js.",
+    "base": {
+      "tvl": {
+        "owners": [
+          "0x3f80aa68Fb4834d6E119EE1cf932C14419Cf63EB",
+          "0x38BF0321FA7489576978353a6a8da4A3e85C2F18",
+          "0x4Dc2b5A801A81b17b8d05C737c727FEd1f30699A",
+          "0x87aadDF2d3aa11Cddf36939715508066a99BA415",
+          "0x04Ac83045d26259D46400Ce6beb9bBd0641df225",
+          "0xC72671D9438388638547444524F6542b650C9264",
+          "0x44130CC47b886D8488041F5eaE271477D1aFA909"
+        ],
+        "tokens": [
+          ADDRESSES.null,
+          ADDRESSES.base.USDC,
+          ADDRESSES.base.WETH,
+          ADDRESSES.base.cbBTC
+        ]
+      },
+      "staking": {
+        "owners": [
+          "0x7F866a9fbe41D54F0d9C35b6892fcf27Ea766DB2",
+          "0x3f80aa68Fb4834d6E119EE1cf932C14419Cf63EB",
+          "0x38BF0321FA7489576978353a6a8da4A3e85C2F18"
+        ],
+        "tokens": [
+          "0x91FB78A9F46B67f54BbD4489941d19666b2fAe0f"
+        ]
+      }
     },
   },
   "narbet": {
@@ -19397,7 +19709,7 @@ const configs = {
         ADDRESSES.arbitrum.USDC,
         ADDRESSES.arbitrum.USDT,
         ADDRESSES.optimism.DAI,
-        ADDRESSES.arbitrum.aidoge,
+        '0x09e18590e8f76b6cf471b3cd75fe1a1a9d2b2c2b',
         "0x3082cc23568ea640225c2467653db90e9250aaa0",
         "0x088cd8f5ef3652623c22d48b1605dcfe860cd704",
         ADDRESSES.arbitrum.LPT,
@@ -20301,6 +20613,13 @@ const configs = {
       }
     },
   },
+  "newsight": {
+    "methodology": "TVL is the USDC collateral held in NewSight's Vault on Pharos backing prediction-market bets and split positions. User account balances and trading fees sent to the separate fee collector are excluded.",
+    "pharos": {
+      "owner": "0x768b959191ce5876cabbbc014a08d72615bdde54",
+      "token": ADDRESSES.pharos.USDC
+    },
+  },
   "nexion": {
     "methodology": "TVL is farm deposits. Lending TVL and borrowed are tracked separately in the nexion-lending adapter. Staking is NEON locked in staking contracts (V1 + V2).",
     "pulse": {
@@ -20462,6 +20781,10 @@ const configs = {
       ]
     },
   },
+  "noxfund": {
+    "methodology": "Counts the USDT held in the NoxFund contract.",
+    "bsc": { owner: '0x433830E36585bdACC840E1caB419C4211bBf13f5', tokens: [ADDRESSES.bsc.USDT] },
+  },
   "nord-finance": {
     "ethereum": {
       "tvl": {
@@ -20608,6 +20931,29 @@ const configs = {
           ]
         ]
       }
+    },
+  },
+  "nullmask": {
+    start: '2026-10-01',
+    ethereum: { owner: '0xd64EF1417EB047ed0b54736a5a41F01178C391c6', tokens: [ADDRESSES.null, ADDRESSES.ethereum.USDT] },
+    base: { owner: '0xd64EF1417EB047ed0b54736a5a41F01178C391c6', tokens: [ADDRESSES.null, ADDRESSES.base.USDC] },
+    bsc: { owner: '0xd64EF1417EB047ed0b54736a5a41F01178C391c6', tokens: [ADDRESSES.null, ADDRESSES.bsc.USDT] },
+    robinhood: { owner: '0xd64EF1417EB047ed0b54736a5a41F01178C391c6', tokens: [ADDRESSES.null] },
+    avax: { owner: '0xd64EF1417EB047ed0b54736a5a41F01178C391c6', tokens: [ADDRESSES.null, ADDRESSES.avax.USDC, ADDRESSES.avax.USDt] },
+    arbitrum: { owner: '0xd64EF1417EB047ed0b54736a5a41F01178C391c6', tokens: [ADDRESSES.null, ADDRESSES.arbitrum.USDC_CIRCLE, ADDRESSES.arbitrum.USDT] },
+    monad: { owner: '0xd64EF1417EB047ed0b54736a5a41F01178C391c6', tokens: [ADDRESSES.null, ADDRESSES.monad.USDC, ADDRESSES.monad.USDT] },
+    solana: {
+      solOwners: ['xVm2WXtsMh1h41HKgAS2Dymf5ex1GggWbqUeefXUsJg'], // SOL vault of the Nullmask program (Ee6we6Bnbok55FzHfa8fU8td7NDwbKa1qgLehP4iH1Uj)
+      tokenAccounts: [ // coin vaults (CoinAdded events)
+        'J4bbJ55i4fJdJW7cFkscdZCmjUyBiuEB6S2ShtxBdAtw', // USDC
+        '9pVrF5ZsgGUrn9daeER9z7nuL5oKP2wc9D6yQD2LMhDh', // USDT
+        'G7C4Lj4Czq1PNdDJxUMJ1tzDSyHfwSgjZmb5YVWzi6RR', // ETH (Wormhole)
+        'FE8eTQNYqmBZNbphrGGmGCFeKHQywJXfGMMyhGXKvAAs', // CATE
+        '8rxkTsT3GUwfs4hsAff3gFXkriVi7DKyJmdQmdNrd4Xp', // STONK
+        'Gu3P5k38yNuTwveBMAbAUwv3j4WgkLvAYY4VmWu3FrRb', // ANSEM
+        'GX2ZF54gADs5AwvXACmqnkES5rVjUKhk3BLfAkJedvYf', // HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR
+        'aNLM273xCFiKRY7YQRtNagLmc2MrhateUTgqYvuQHVS', // Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk
+      ],
     },
   },
   "numbers": {
@@ -20806,6 +21152,13 @@ const configs = {
       "token": ADDRESSES.null
     },
   },
+  "olive-exchange": {
+    "timetravel": false,
+    "methodology": "TVL is the sum of the tokens held in Olive's liquidity pool vaults: liquidity providers' deposits plus traders' collateral and premiums.",
+    "solana": {
+      "owner": "83Tc25SyGq87ENozzYjAVJLamYV98MgHiZXTnpY2Tfj3"
+    },
+  },
   "olivedao": {
     "polygon": {
       "tokensAndOwners": [
@@ -20821,7 +21174,7 @@ const configs = {
     },
   },
   "omnibazaar": {
-    "methodology": "Pool2: XOM/USDC AMM LP tokens staked in the LiquidityOverflowPool contract on each chain, resolved to underlying XOM + USDC reserves.",
+    "methodology": "Pool2: XOM/USDC AMM LP tokens staked in the LiquidityOverflowPool contract on Ethereum, Arbitrum, Base, Polygon and OmniCoin L1, resolved to underlying XOM + USDC reserves. XOM has no market price yet, so only the USDC side is valued.",
     "ethereum": {
       "tvl": {
         "__empty": true
@@ -20829,17 +21182,6 @@ const configs = {
       "pool2": {
         "tokensAndOwners": [
           ["0x425DF6b845F24f96CBAf308B167A1a458102F648", "0x4F1CbE46d42e2F880aE1aE8c091c9BA365bC0B33"]
-        ],
-        "resolveLP": true
-      }
-    },
-    "base": {
-      "tvl": {
-        "__empty": true
-      },
-      "pool2": {
-        "tokensAndOwners": [
-          ["0x8Bf4142F6C1B3F9938390658E1a73CC49139e336", "0xdB993473060739a523c5c3fdDCf8705BaF84a1DF"]
         ],
         "resolveLP": true
       }
@@ -20855,6 +21197,17 @@ const configs = {
         "resolveLP": true
       }
     },
+    "base": {
+      "tvl": {
+        "__empty": true
+      },
+      "pool2": {
+        "tokensAndOwners": [
+          ["0x8Bf4142F6C1B3F9938390658E1a73CC49139e336", "0xdB993473060739a523c5c3fdDCf8705BaF84a1DF"]
+        ],
+        "resolveLP": true
+      }
+    },
     "polygon": {
       "tvl": {
         "__empty": true
@@ -20866,6 +21219,17 @@ const configs = {
         "resolveLP": true
       }
     },
+    "xom": {
+      "tvl": {
+        "__empty": true
+      },
+      "pool2": {
+        "tokensAndOwners": [
+          ["0xc2aab143574099d7420A7a4cE4dc6c91a2a0fDf5", "0x3e3FB3416236fCab0dB9A45171c5532Aff665EC8"]
+        ],
+        "resolveLP": true
+      }
+    }
   },
   "onc": {
     "methodology": "Gets TVL inside the ONC Treasury.",
@@ -21204,6 +21568,28 @@ const configs = {
       ]
     },
   },
+  "overlayer": {
+    "doublecounted": true,
+    "methodology": "TVL is the USDT, USDC and USDG backing T+, C+ and G+, counted as the stablecoin and Aave aToken balances of each backing contract and wrap contract on Ethereum. Collateral is supplied to Aave, so it is marked doublecounted. Bridged OFT supply and staked vault shares are claims on the same backing and are not counted again.",
+    "ethereum": {
+      "owners": [
+        "0xBb32471973caD2f6317a7f366628A90e0A94a03f", // T+ backing
+        "0xBfaE8C8500cD35B652373a3Ad5BaA0D604A05a29", // T+
+        "0xeF2a40901a9A985eb028a0B927b427dA9BAD2aCa", // C+ backing
+        "0xB17EE7D061e076ff1aD6bd2141888CFb39C0Ccdc", // C+
+        "0x51366973e57c3fec58319812e9d148dE4F772f37", // G+ backing
+        "0xD4E1CAF200b29585aADc9AF39c16D57C8c82EbF1" // G+
+      ],
+      "tokens": [
+        ADDRESSES.ethereum.USDT,
+        "0x23878914EFE38d27C4D67Ab83ed1b93A74D4086a", // aEthUSDT
+        ADDRESSES.ethereum.USDC,
+        "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c", // aEthUSDC
+        ADDRESSES.ethereum.USDG,
+        "0x7c0477d085ECb607CF8429f3eC91Ae5E1e460F4F" // aEthUSDG
+      ]
+    },
+  },
   "oxiswap": {
     "methodology": "TVL is calculated by summing the value of all tokens held in the pair contract.",
     "timetravel": false,
@@ -21345,28 +21731,15 @@ const configs = {
   },
   "paradex": {
     "ethereum": {
-      "owners": [
-        "0xE3cbE3A636AB6A754e9e41B12b09d09Ce9E53Db3"
-      ],
-      "tokens": [
-        ADDRESSES.ethereum.USDC
-      ]
-    },
-  },
-  "parasset": {
-    "misrepresentedTokens": true,
-    "methodology": "Counts liquidty on the Insurance",
-    "ethereum": {
       "tvl": {
-        "__empty": true
+        "tokensAndOwners": [
+          [ADDRESSES.ethereum.USDC, "0xE3cbE3A636AB6A754e9e41B12b09d09Ce9E53Db3"], // StarknetTokenBridge proxy (USDC + DIME)
+          [ADDRESSES.null, "0x45B79622C095ab834b9C8dC71013ed13B39F1B8D"], // native ETH (StarknetEthBridge)
+        ]
       },
       "staking": {
-        "owners": [
-          "0x505eFcC134552e34ec67633D1254704B09584227",
-          "0x9a5C88aC0F209F284E35b4306710fEf83b8f9723"
-        ],
-        "tokens": [
-          "0x04abeda201850ac0124161f037efd70c74ddc74c"
+        "tokensAndOwners": [
+          ["0xb32E10022FFBeDfE10bc818a1C7e67D9d87e0fa7", "0xE3cbE3A636AB6A754e9e41B12b09d09Ce9E53Db3"], // DIME
         ]
       }
     },
@@ -22103,6 +22476,35 @@ const configs = {
       ]
     },
   },
+  "payy": {
+    "methodology": "TVL is the USDC locked in the Payy Network rollup bridge contracts, which back users' private USDC notes on the Payy L2. Counts the current Ethereum rollup and the two earlier Polygon rollups it migrated from.",
+    "start": "2024-02-27",
+    "hallmarks": [
+      [
+        "2026-02-17",
+        "Rollup migrated from Polygon to Ethereum"
+      ],
+      [
+        "2026-09-24",
+        "Ethereum rollup exploited, ~$1.92M USDC drained"
+      ]
+    ],
+    "ethereum": {
+      "owner": "0x367c1eaf14aa06b78ce76bd0243297de79d85270",
+      "tokens": [
+        ADDRESSES.ethereum.USDC
+      ]
+    },
+    "polygon": {
+      "owners": [
+        "0x4cbb5041df8d815d752239960fba5e155ba2687e",
+        "0xcd92281548df923141fd9b690c7c8522e12e76e6"
+      ],
+      "tokens": [
+        ADDRESSES.polygon.USDC_CIRCLE
+      ]
+    },
+  },
   "peakdefi": {
     "start": "2020-12-08",
     "bsc": {
@@ -22268,24 +22670,12 @@ const configs = {
     "ethereum": {
       "tokensAndOwners": [
         [
-          "0x79eB84B5E30Ef2481c8f00fD0Aa7aAd6Ac0AA54d",
-          "0xE7aEC21BF6420FF483107adCB9360C4b31d69D78"
+          "0xb45ad160634c528Cc3D2926d9807104FA3157305",
+          "0x981c7BE1460c7C8Cb40B8EB5908B29510Ae0B7EE"
         ],
         [
           "0xa7569A44f348d3D70d8ad5889e50F78E33d80D35",
-          "0x8b4A75290A1C4935eC1dfd990374AC4BD4D33952"
-        ],
-        [
-          ADDRESSES.ethereum.sUSDe,
-          "0xFc629bC5F6339F77635f4F656FBb114A31F7bCB3"
-        ],
-        [
-          "0x79eB84B5E30Ef2481c8f00fD0Aa7aAd6Ac0AA54d",
-          "0x90ce274b20A2aF4265152B369d09ce6E6Dc177F9"
-        ],
-        [
-          "0xa7569A44f348d3D70d8ad5889e50F78E33d80D35",
-          "0x90af002Ee537Ad5C2c9817Ebd4EF22B2e8952470"
+          "0xaFDf8DeA96a0F37Aae4869f813901bf73a3eAB83"
         ],
         [
           ADDRESSES.ethereum.sUSDe,
@@ -23302,12 +23692,53 @@ const configs = {
       ]
     },
   },
+  "qualia": {
+    "doublecounted": true,
+    "methodology": "Counts the WMON held by the Kintsu superMON vault on Monad and the USDe held by the HLPe vault on Hyperliquid, both Upshift vaults curated by Qualia. Assets the vault operator reports as deployed outside the vaults are not counted. The vaults are also counted under Upshift.",
+    "monad": {
+      "owner": "0x792C7c5fB5C996E588b9F4A5FB201C79974e267C", // Kintsu superMON
+      "tokens": [
+        ADDRESSES.monad.WMON
+      ]
+    },
+    "hyperliquid": {
+      "owner": "0x8fFDcd8A96d293f45aA044d10b899F9D71897E8a", // HLPe
+      "tokens": [
+        ADDRESSES.hyperliquid.USDe
+      ]
+    },
+  },
   "quantum-unit": {
     "methodology": "count all contract balance",
     "bsc": {
       "owner": "0x81889aec6fdc400ec9786516c3adc14d59fc361e",
       "tokens": [
         ADDRESSES.null
+      ]
+    },
+  },
+  "quantumpools": {
+    "methodology": "TVL is the value of every Uniswap V3 and PancakeSwap V3 concentrated-liquidity position held by the QuantumPools V2/V2.1 vaults, unwrapped to underlying token amounts at the current pool tick.",
+    "doublecounted": true,
+    "start": "2026-09-28",
+    // [position manager, vault]: each vault binds one position manager
+    "robinhood": {
+      "uniV3nftsAndOwners": [
+        ["0x73991a25C818Bf1f1128dEAaB1492D45638DE0D3", "0x5433f385F538Fa11b8A25B82230a306d25dF8EB3"],
+        ["0x73991a25C818Bf1f1128dEAaB1492D45638DE0D3", "0xd3AAb853758c81c09C4510D1b05b9152F71B30F5"],
+        ["0x46A15B0b27311cedF172AB29E4f4766fbE7F4364", "0xeBdfa133432bC0321ed1073Fe776F4701956E0e7"],
+      ]
+    },
+    "base": {
+      "uniV3nftsAndOwners": [
+        ["0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1", "0x9597f68203d1bc85744A5Fc11D890aA7777e386B"],
+        ["0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1", "0x0e8A7c9Fd76e718202B3c3530f3B587ba52FB1A8"],
+      ]
+    },
+    "bsc": {
+      "uniV3nftsAndOwners": [
+        ["0x46A15B0b27311cedF172AB29E4f4766fbE7F4364", "0x9597f68203d1bc85744A5Fc11D890aA7777e386B"],
+        ["0x7b8A01B39D58278b5DE7e48c8449c9f4F5170613", "0x57cB3160D59e967D3ac62620Fc69f7e0898d2690"],
       ]
     },
   },
@@ -23421,6 +23852,15 @@ const configs = {
       "owner": "0xe0eeb0f14dbc2793a1fb701c507f184f6d44f1cee08f83fe3837b8ef41f55818"
     },
   },
+  "realize": {
+    "timetravel": false,
+    "methodology": "TVL is the SOL held by the realize Launch Reserve vault, a program-owned PDA that holds the SOL supplied by depositors and the house and funds Partner launches on Pump.fun.",
+    "solana": {
+      "solOwners": [
+        "8Bdjs9bes4z8xs7b2SydS4NPRVRVAEMpTTDU1358wJsg"
+      ]
+    },
+  },
   "redstone-oracles": {
     "timetravel": true,
     "ethereum": {
@@ -23449,6 +23889,16 @@ const configs = {
       "owner": "0x2D3cD7b81c93f188F3CB8aD87c8Acc73d6226e3A",
       "token": ADDRESSES.ethereum.WETH
     },
+  },
+  "reinvote": {
+    "methodology": "TVL is the ETH held in the Reinvote AllocationPool contract: shares bought in open rounds plus prizes not yet claimed.",
+    "start": 1793923200,
+    "arbitrum": {
+      "owner": "0x92eD7756Ce4eF5171f1e6FEC32CE548e432787D8",
+      "tokens": [
+        ADDRESSES.null
+      ]
+    }
   },
   "relayChain": {
     "ethereum": {
@@ -24031,6 +24481,7 @@ const configs = {
     },
   },
   "rising-undead": {
+    deadFrom: '2026-09-30',
     "kava": {
       "owner": "0xc732471083342a842a728221878327c8DeE8aEDB",
       "tokens": [
@@ -24372,6 +24823,13 @@ const configs = {
       "owners": [
         "DBVxmQC82dCLh2WoGd4EBCPWS2VMLV13yd"
       ]
+    },
+  },
+  "roulana": {
+    "start": "2026-10-01",
+    "methodology": "TVL is the USDC held in the Roulana table program's vault: the bank funded by its investors, the players' own safes, and fees not yet paid out.",
+    "solana": {
+      "tokenAccounts": ["BPJmrTZFCBi4iK6bA4FxV43wM1qQqiHXBGMHbfd4aw56"] // USDC vault of table AfyXCSmsshBZ998TCCNbuUSB5hcw4RnJFeEk1LWhh63J
     },
   },
   "routerprotocol": {
@@ -25335,7 +25793,8 @@ const configs = {
     },
   },
   "sodex": {
-    "methodology": "TVL is calculated as the sum of all assets held in SoDex custody addresses across multiple chains. SOSO token holdings are tracked separately as staking.",
+    "methodology": "TVL is calculated as the sum of all assets held in SoDex custody addresses across multiple chains. SOSO token holdings are tracked separately as staking. Most of the Base TVL is SSI index tokens (MAG7.ssi, sMAG7.ssi, DEFI.ssi, MEME.ssi), whose underlying basket is already counted by SoSoValue Indexes, so the listing is marked as doublecounted.",
+    "doublecounted": true,
     "timetravel": false,
     "bitcoin": {
       "owners": [
@@ -25438,14 +25897,16 @@ const configs = {
         "ownerTokens": [
           [
             [
-              // sMAG7.ssi
-              "0x9e6a46f294bb67c20f1d1e7afb0bbef614403b55",
               // MAG7.ssi
+              "0x9e6a46f294bb67c20f1d1e7afb0bbef614403b55",
+              // sMAG7.ssi
               "0x3d8f0ddb4bb9332Cb89dEC22d273d9be1a91530b",
               // DEFI.ssi
               "0x164ffdaE2fe3891714bc2968f1875ca4fA1079D0",
               // MEME.ssi
-              "0xdd3acDBDc7b358Df453a6CB6bCA56C92aA5743aA"
+              "0xdd3acDBDc7b358Df453a6CB6bCA56C92aA5743aA",
+              // soUSDC
+              "0xb88A0269C0b7E665F15DE46F634e02cE81E361c9"
 
             ],
             // bridge
@@ -25899,501 +26360,508 @@ const configs = {
     },
   },
   "starknet": {
+    "methodology": "Counts assets escrowed on Ethereum in StarkGate token bridges. STRK is Starknet's own token and is counted under staking.",
     "ethereum": {
-      "tokensAndOwners": [
-        [
-          "0xCa14007Eff0dB1f8135f4C25B34De49AB0d42766",
-          "0xcE5485Cfb26914C5dcE00B9BAF0580364daFC7a4"
-        ],
-        [
-          ADDRESSES.ethereum.WBTC,
-          "0x283751A21eafBFcD52297820D27C1f1963D9b5b4"
-        ],
-        [
-          ADDRESSES.ethereum.USDC,
-          "0xF6080D9fbEEbcd44D89aFfBFd42F098cbFf92816"
-        ],
-        [
-          ADDRESSES.ethereum.USDT,
-          "0xbb3400F107804DFB482565FF1Ec8D8aE66747605"
-        ],
-        [
-          ADDRESSES.GAS_TOKEN_2,
-          "0xae0Ee0A63A2cE6BaeEFFE56e7714FB4EFE48D419"
-        ],
-        [
-          ADDRESSES.ethereum.DAI,
-          "0xCA14057f85F2662257fd2637FdEc558626bCe554"
-        ],
-        [
-          ADDRESSES.ethereum.DAI,
-          "0x9F96fE0633eE838D0298E8b8980E6716bE81388d"
-        ],
-        [
-          ADDRESSES.ethereum.WSTETH,
-          "0xBf67F59D2988A46FBFF7ed79A621778a3Cd3985B"
-        ],
-        [
-          ADDRESSES.ethereum.RETH,
-          "0xcf58536D6Fab5E59B654228a5a4ed89b13A876C2"
-        ],
-        [
-          "0x183015a9bA6fF60230fdEaDc3F43b3D788b13e21",
-          "0xb27d0dCAFd63db302C155c8864886f33BD2a41E5"
-        ],
-        [
-          ADDRESSES.ethereum.FRAX,
-          "0xDc687e1E0B85CB589b2da3C47c933De9Db3d1ebb"
-        ],
-        [
-          ADDRESSES.ethereum.FXS,
-          "0x66ba83ba3D3AD296424a2258145d9910E9E40B7C"
-        ],
-        [
-          ADDRESSES.ethereum.sfrxETH,
-          "0xd8E8531fdD446DF5298819d3Bc9189a5D8948Ee8"
-        ],
-        [
-          ADDRESSES.ethereum.LUSD,
-          "0xF3F62F23dF9C1D2C7C63D9ea6B90E8d24c7E3DF5"
-        ],
-        [
-          ADDRESSES.ethereum.UNI,
-          "0xf76e6bF9e2df09D0f854F045A3B724074dA1236B"
-        ],
-        [
-          ADDRESSES.ethereum.tBTC,
-          "0x2111A49ebb717959059693a3698872a0aE9866b9"
-        ],
-        [
-          "0x582d872A1B094FC48F5DE31D3B73F2D9bE47def1",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.WETH,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x2AF5D2aD76741191D15Dfe7bF6aC92d4Bd912Ca3",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xaea46A60368A7bD060eec7DF8CBa43b7EF41Ad85",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.POL,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.FDUSD,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.USDe,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x75231F58b43240C9718Dd58B4967c5114342a86c",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xF57e7e7C23978C3cAEC3C3548E3D615c346e79fF",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.AAVE,
-          "0x3cDe3eE221aD64d096C92e0F750Feb8A750519A8"
-        ],
-        [
-          "0xA0b73E1Ff0B80914AB6fe0444E65848C4C34450b",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x6De037ef9aD2725EB40118Bb1702EBb27e4Aeb24",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x3c3a81e81dc49A522A592e7622A7E711c06bf354",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xe28b3B32B6c345A34Ff64674606124Dd5Aceca30",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.FTM,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xc944E90C64B2c07662A292be6244BDf05Cda44a7",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x1151CB3d861920e07a38e03eEAd12C32178567F6",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.METH,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x3593D125a4f7849a1B059E64F4517A86Dd60c95d",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xfAbA6f8e4a5E8Ab82F62fe7C39859FA577269BE3",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x4a220E6096B25EADb88358cb44068A3248254675",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x7420B4b9a0110cdC71fB720908340C03F9Bc03EC",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.LIDO,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x163f8C2467924be0ae7B5347228CABF260318753",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xC669928185DbCE49d2230CC9B0979BE6DC797957",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xB0fFa8000886e57F86dd5264b9582b2Ad87b2b91",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xaeDf386B755465871fF874E3E37Af5976E247064",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x62D0A8458eD7719FDAF978fe5929C6D342B0bFcE",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.linea.rzETH,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x57e114B691Db790C35207b2e685D4A43181e6061",
-          "0xEa90D8aE0Fe18a8aF72E57EFDDfE819aa96f244E"
-        ],
-        [
-          "0xd1d2Eb1B1e90B638588728b4130137D262C87cae",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x0C10bF8FcB7Bf5412187A595ab97a3609160b5c6",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xBB0E17EF65F82Ab018d8EDd776e8DD940327B28b",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x667102BD3413bFEaa3Dffb48fa8288819E480a88",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x68749665FF8D2d112Fa859AA293F07A622782F38",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x808507121B80c02388fAd14726482e061B8da827",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x3845badAde8e6dFF049820680d1F14bD3903a5d0",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xA1290d69c65A6Fe4DF752f95823fae25cB99e5A7",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.EIGEN,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x3506424F91fD33084466F402d5D97f05F8e3b4AF",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xC18360217D8F7Ab5e7c516566761Ea12Ce7F9D72",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x0F5D2fB29fb7d3CFeE444a200298f468908cC942",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x467719aD09025FcC6cF6F8311755809d45a5E5f3",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x626E8036dEB333b408Be468F951bdB42433cBF18",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x4d224452801ACEd8B2F0aebE155379bb5D594381",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.SNX,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xb23d80f5FefcDDaa212212F028021B41DEd428CF",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xe53EC727dbDEB9E2d5456c3be40cFF031AB40A55",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xde4EE8057785A7e8e800Db58F9784845A5C2Cbd6",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.SAFE,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x5E8422345238F34275888049021821E8E08CAa1f",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x5283D291DBCF85356A21bA090E6db59121208b44",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x58b6A8A3302369DAEc383334672404Ee733aB239",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.GNO,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x812Ba41e071C7b7fA4EBcFB62dF5F45f6fA853Ee",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x198d14F2Ad9CE69E76ea330B374DE4957C3F850a",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x92D6C1e31e14520e676a687F0a93788B716BEff5",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xc00e94Cb662C3520282E6f5717214004A7f26888",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x6E2a43be0B1d33b726f0CA3b8de60b3482b8b050",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xA9E8aCf069C58aEc8825542845Fd754e41a9489A",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xA35923162C49cF95e6BF26623385eb431ad920D3",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x7A58c0Be72BE218B41C608b7Fe7C5bB630736C71",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x54D2252757e1672EEaD234D27B1270728fF90581",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xE0f63A424a4439cBE457D80E4f4b51aD25b2c56C",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x44ff8620b8cA30902395A7bD3F2407e1A091BF73",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.CRV,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x6c6EE5e31d828De241282B9606C8e98Ea48526E2",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x111111111117dC0aa78b770fA6A738034120C302",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xF629cBd94d3791C9250152BD8dfBDF380E2a3B9c",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x45804880De22913dAFE09f4980848ECE6EcbAf78",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x1F069f80983c4A5922CaaA69Ce7e1640D29D1557",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xb2606492712D311be8f41d940AFE8CE742A52D44",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x0022228a2cc5E7eF0274A7Baa600d44da5aB5776",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.celo.STEUR,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x04C46E830Bb56ce22735d5d8Fc9CB90309317d0f",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x72e364F2ABdC788b7E918bc238B21f109Cd634D7",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x1494CA1F11D487c2bBe4543E90080AeBa4BA3C2b",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x610dBd98A28EbbA525e9926b6aaF88f9159edbfd",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xb23a076D4d6507bb309607026Ce5FdF8b45E155f",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.BNB,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x85F17Cf997934a597031b2E18a9aB6ebD4B9f6a4",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xB50721BCf8d664c30412Cfbc6cf7a15145234ad1",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.MATIC,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x6982508145454Ce325dDbE47a25d4ec3d2311933",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.INU,
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xcf0C122c6b73ff809C693DB761e7BaeBe62b6a2E",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x576e2BeD8F7b46D34016198911Cdf9886f78bea7",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xaf8E1AD06Fd19652299CFfd7e39c13e96acA4765",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x96395fa6069e769A852EC6E28cb837da72d145f3",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          ADDRESSES.ethereum.LINK,
-          "0x9FaDA9F29492Af64A852f35EAfd957b790B7ea7E"
-        ],
-        [
-          "0x3073f7aAA4DB83f95e9FFf17424F71D4751a3073",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xcb1592591996765Ec0eFc1f92599A19767ee5ffA",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x320623b8E4fF03373931769A31Fc52A4E78B5d70",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0xF469fBD2abcd6B9de8E169d128226C0Fc90a012e",
-          "0x9aAA37e5bf214E6446Bb7f1690876410C996860e"
-        ],
-        [
-          "0x6A9A65B84843F5fD4aC9a0471C4fc11AFfFBce4a",
-          "0x30A155a161f6b5f4C0226C3744C4d69eEfDbf483"
-        ],
-        [
-          "0x7A56E1C57C7475CCf742a1832B028F0456652F97",
-          "0xA86b9b9c58d4f786F8ea89356c9c9Dde9432Ab10"
-        ],
-        [
-          "0x275bf5c13DE6a96aE1718bBb053AB1ADb006e867",
-          "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
-        ],
-        [
-          "0x66a1E37c9b0eAddca17d3662D6c05F4DECf3e110",
-          "0x6F3229B9056bC42F147f309B10877cC5919EeFd5"
-        ],
-        [
-          "0x6985884C4392D348587B19cb9eAAf157F13271cd",
-          "0x52c65B6795216c4D76fAcACdE8B5f4BAd2c9b9d7"
-        ],
-        [
-          "0x004E9C3EF86bc1ca1f0bB5C7662861Ee93350568",
-          "0x4ea91eD5A1f5e2Be18791F210C52d0fe285744d5"
-        ],
-        [
-          "0x2eC37d45FCAE65D9787ECf71dc85a444968f6646",
-          "0x1febb800fa36938Fdb6131c643C72dfAB91633bb"
-        ],
-        [
-          ADDRESSES.ethereum.LBTC,
-          "0x96C8AE2AC9A5cd5fC354e375dB4d0ca75fc0685e"
-        ],
-        [
-          "0x9FB442d6B612a6dcD2acC67bb53771eF1D9F661A",
-          "0x7a095101eF5c7a66056f801335F8605d3b2452a5"
-        ],
-        [
-          "0x76aAb5FD2243d99EAc92d4d9EBF23525d3ACe4Ec",
-          "0x448Acb9F2e57a409a60Cf8901EA4123b6E2EC253"
-        ],
-        [
-          "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c",
-          "0x00b0466f8dC04B0782DbF1A1DfdCe333F0Dd082B"
-        ],
-        [
-          ADDRESSES.ethereum.DAI,
-          "0x0437465dfb5B79726e35F08559B0cBea55bb585C"
+      "tvl": {
+        "tokensAndOwners": [
+          [
+            ADDRESSES.ethereum.WBTC,
+            "0x283751A21eafBFcD52297820D27C1f1963D9b5b4"
+          ],
+          [
+            ADDRESSES.ethereum.USDC,
+            "0xF6080D9fbEEbcd44D89aFfBFd42F098cbFf92816"
+          ],
+          [
+            ADDRESSES.ethereum.USDT,
+            "0xbb3400F107804DFB482565FF1Ec8D8aE66747605"
+          ],
+          [
+            ADDRESSES.GAS_TOKEN_2,
+            "0xae0Ee0A63A2cE6BaeEFFE56e7714FB4EFE48D419"
+          ],
+          [
+            ADDRESSES.ethereum.DAI,
+            "0xCA14057f85F2662257fd2637FdEc558626bCe554"
+          ],
+          [
+            ADDRESSES.ethereum.DAI,
+            "0x9F96fE0633eE838D0298E8b8980E6716bE81388d"
+          ],
+          [
+            ADDRESSES.ethereum.WSTETH,
+            "0xBf67F59D2988A46FBFF7ed79A621778a3Cd3985B"
+          ],
+          [
+            ADDRESSES.ethereum.RETH,
+            "0xcf58536D6Fab5E59B654228a5a4ed89b13A876C2"
+          ],
+          [
+            "0x183015a9bA6fF60230fdEaDc3F43b3D788b13e21",
+            "0xb27d0dCAFd63db302C155c8864886f33BD2a41E5"
+          ],
+          [
+            ADDRESSES.ethereum.FRAX,
+            "0xDc687e1E0B85CB589b2da3C47c933De9Db3d1ebb"
+          ],
+          [
+            ADDRESSES.ethereum.FXS,
+            "0x66ba83ba3D3AD296424a2258145d9910E9E40B7C"
+          ],
+          [
+            ADDRESSES.ethereum.sfrxETH,
+            "0xd8E8531fdD446DF5298819d3Bc9189a5D8948Ee8"
+          ],
+          [
+            ADDRESSES.ethereum.LUSD,
+            "0xF3F62F23dF9C1D2C7C63D9ea6B90E8d24c7E3DF5"
+          ],
+          [
+            ADDRESSES.ethereum.UNI,
+            "0xf76e6bF9e2df09D0f854F045A3B724074dA1236B"
+          ],
+          [
+            ADDRESSES.ethereum.tBTC,
+            "0x2111A49ebb717959059693a3698872a0aE9866b9"
+          ],
+          [
+            "0x582d872A1B094FC48F5DE31D3B73F2D9bE47def1",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.WETH,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x2AF5D2aD76741191D15Dfe7bF6aC92d4Bd912Ca3",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xaea46A60368A7bD060eec7DF8CBa43b7EF41Ad85",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.POL,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.FDUSD,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.USDe,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x75231F58b43240C9718Dd58B4967c5114342a86c",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xF57e7e7C23978C3cAEC3C3548E3D615c346e79fF",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.AAVE,
+            "0x3cDe3eE221aD64d096C92e0F750Feb8A750519A8"
+          ],
+          [
+            "0xA0b73E1Ff0B80914AB6fe0444E65848C4C34450b",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x6De037ef9aD2725EB40118Bb1702EBb27e4Aeb24",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x3c3a81e81dc49A522A592e7622A7E711c06bf354",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xe28b3B32B6c345A34Ff64674606124Dd5Aceca30",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.FTM,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xc944E90C64B2c07662A292be6244BDf05Cda44a7",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x1151CB3d861920e07a38e03eEAd12C32178567F6",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.METH,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x3593D125a4f7849a1B059E64F4517A86Dd60c95d",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xfAbA6f8e4a5E8Ab82F62fe7C39859FA577269BE3",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x4a220E6096B25EADb88358cb44068A3248254675",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x7420B4b9a0110cdC71fB720908340C03F9Bc03EC",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.LIDO,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x163f8C2467924be0ae7B5347228CABF260318753",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xC669928185DbCE49d2230CC9B0979BE6DC797957",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xB0fFa8000886e57F86dd5264b9582b2Ad87b2b91",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xaeDf386B755465871fF874E3E37Af5976E247064",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x62D0A8458eD7719FDAF978fe5929C6D342B0bFcE",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.linea.rzETH,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x57e114B691Db790C35207b2e685D4A43181e6061",
+            "0xEa90D8aE0Fe18a8aF72E57EFDDfE819aa96f244E"
+          ],
+          [
+            "0xd1d2Eb1B1e90B638588728b4130137D262C87cae",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x0C10bF8FcB7Bf5412187A595ab97a3609160b5c6",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x6c3ea9036406852006290770BEdFcAbA0e23A0e8",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xBB0E17EF65F82Ab018d8EDd776e8DD940327B28b",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x667102BD3413bFEaa3Dffb48fa8288819E480a88",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x68749665FF8D2d112Fa859AA293F07A622782F38",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x808507121B80c02388fAd14726482e061B8da827",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x3845badAde8e6dFF049820680d1F14bD3903a5d0",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xA1290d69c65A6Fe4DF752f95823fae25cB99e5A7",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.EIGEN,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x3506424F91fD33084466F402d5D97f05F8e3b4AF",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xC18360217D8F7Ab5e7c516566761Ea12Ce7F9D72",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x0F5D2fB29fb7d3CFeE444a200298f468908cC942",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x467719aD09025FcC6cF6F8311755809d45a5E5f3",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x626E8036dEB333b408Be468F951bdB42433cBF18",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x4d224452801ACEd8B2F0aebE155379bb5D594381",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.SNX,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xb23d80f5FefcDDaa212212F028021B41DEd428CF",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xe53EC727dbDEB9E2d5456c3be40cFF031AB40A55",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xde4EE8057785A7e8e800Db58F9784845A5C2Cbd6",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.SAFE,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x5E8422345238F34275888049021821E8E08CAa1f",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x5283D291DBCF85356A21bA090E6db59121208b44",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x58b6A8A3302369DAEc383334672404Ee733aB239",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.GNO,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x812Ba41e071C7b7fA4EBcFB62dF5F45f6fA853Ee",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x198d14F2Ad9CE69E76ea330B374DE4957C3F850a",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x92D6C1e31e14520e676a687F0a93788B716BEff5",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xc00e94Cb662C3520282E6f5717214004A7f26888",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x6E2a43be0B1d33b726f0CA3b8de60b3482b8b050",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xA9E8aCf069C58aEc8825542845Fd754e41a9489A",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xA35923162C49cF95e6BF26623385eb431ad920D3",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x7A58c0Be72BE218B41C608b7Fe7C5bB630736C71",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x54D2252757e1672EEaD234D27B1270728fF90581",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xE0f63A424a4439cBE457D80E4f4b51aD25b2c56C",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x44ff8620b8cA30902395A7bD3F2407e1A091BF73",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.CRV,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x6c6EE5e31d828De241282B9606C8e98Ea48526E2",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x111111111117dC0aa78b770fA6A738034120C302",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xF629cBd94d3791C9250152BD8dfBDF380E2a3B9c",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x45804880De22913dAFE09f4980848ECE6EcbAf78",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x1F069f80983c4A5922CaaA69Ce7e1640D29D1557",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xb2606492712D311be8f41d940AFE8CE742A52D44",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x0022228a2cc5E7eF0274A7Baa600d44da5aB5776",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.celo.STEUR,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x04C46E830Bb56ce22735d5d8Fc9CB90309317d0f",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x72e364F2ABdC788b7E918bc238B21f109Cd634D7",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x1494CA1F11D487c2bBe4543E90080AeBa4BA3C2b",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x610dBd98A28EbbA525e9926b6aaF88f9159edbfd",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xb23a076D4d6507bb309607026Ce5FdF8b45E155f",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.BNB,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x85F17Cf997934a597031b2E18a9aB6ebD4B9f6a4",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xB50721BCf8d664c30412Cfbc6cf7a15145234ad1",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.MATIC,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x6982508145454Ce325dDbE47a25d4ec3d2311933",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.INU,
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xcf0C122c6b73ff809C693DB761e7BaeBe62b6a2E",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x576e2BeD8F7b46D34016198911Cdf9886f78bea7",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xaf8E1AD06Fd19652299CFfd7e39c13e96acA4765",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x96395fa6069e769A852EC6E28cb837da72d145f3",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            ADDRESSES.ethereum.LINK,
+            "0x9FaDA9F29492Af64A852f35EAfd957b790B7ea7E"
+          ],
+          [
+            "0x3073f7aAA4DB83f95e9FFf17424F71D4751a3073",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xcb1592591996765Ec0eFc1f92599A19767ee5ffA",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x320623b8E4fF03373931769A31Fc52A4E78B5d70",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0xF469fBD2abcd6B9de8E169d128226C0Fc90a012e",
+            "0x9aAA37e5bf214E6446Bb7f1690876410C996860e"
+          ],
+          [
+            "0x6A9A65B84843F5fD4aC9a0471C4fc11AFfFBce4a",
+            "0x30A155a161f6b5f4C0226C3744C4d69eEfDbf483"
+          ],
+          [
+            "0x7A56E1C57C7475CCf742a1832B028F0456652F97",
+            "0xA86b9b9c58d4f786F8ea89356c9c9Dde9432Ab10"
+          ],
+          [
+            "0x275bf5c13DE6a96aE1718bBb053AB1ADb006e867",
+            "0xF5b6Ee2CAEb6769659f6C091D209DfdCaF3F69Eb"
+          ],
+          [
+            "0x66a1E37c9b0eAddca17d3662D6c05F4DECf3e110",
+            "0x6F3229B9056bC42F147f309B10877cC5919EeFd5"
+          ],
+          [
+            "0x6985884C4392D348587B19cb9eAAf157F13271cd",
+            "0x52c65B6795216c4D76fAcACdE8B5f4BAd2c9b9d7"
+          ],
+          [
+            "0x004E9C3EF86bc1ca1f0bB5C7662861Ee93350568",
+            "0x4ea91eD5A1f5e2Be18791F210C52d0fe285744d5"
+          ],
+          [
+            "0x2eC37d45FCAE65D9787ECf71dc85a444968f6646",
+            "0x1febb800fa36938Fdb6131c643C72dfAB91633bb"
+          ],
+          [
+            ADDRESSES.ethereum.LBTC,
+            "0x96C8AE2AC9A5cd5fC354e375dB4d0ca75fc0685e"
+          ],
+          [
+            "0x9FB442d6B612a6dcD2acC67bb53771eF1D9F661A",
+            "0x7a095101eF5c7a66056f801335F8605d3b2452a5"
+          ],
+          [
+            "0x76aAb5FD2243d99EAc92d4d9EBF23525d3ACe4Ec",
+            "0x448Acb9F2e57a409a60Cf8901EA4123b6E2EC253"
+          ],
+          [
+            "0x1aBaEA1f7C830bD89Acc67eC4af516284b1bC33c",
+            "0x00b0466f8dC04B0782DbF1A1DfdCe333F0Dd082B"
+          ],
+          [
+            ADDRESSES.ethereum.DAI,
+            "0x0437465dfb5B79726e35F08559B0cBea55bb585C"
+          ]
         ]
-      ]
+      },
+      "staking": {
+        "tokensAndOwners": [
+          [
+            "0xCa14007Eff0dB1f8135f4C25B34De49AB0d42766", // STRK
+            "0xcE5485Cfb26914C5dcE00B9BAF0580364daFC7a4" // StarknetERC20Bridge
+          ]
+        ]
+      }
     },
   },
   "starknet-btc-staking": {
@@ -26688,7 +27156,8 @@ const configs = {
           "addr1wy2gch9ua0700a3dg423wxcwx4p886m4ny5u3aqs66sluqcly9uud",
           "addr1wxzar75lms9547xdz4slxk7r362rs4g4ccurl22g764akngjhjtzp",
           "addr1w88zvhrrlqj6kl94mel769v348khd5w3jz3av33ksp8wgvss6msuw",
-          "addr1w9ygqdx9law3waqgm6eamf2xhxs5x83r0pfka928jmydkuc6ykls3"
+          "addr1w9ygqdx9law3waqgm6eamf2xhxs5x83r0pfka928jmydkuc6ykls3",
+          "addr1x9ygqdx9law3waqgm6eamf2xhxs5x83r0pfka928jmydkuewpqm665lqq6jx772x2wg4j986v0ejj8g3uts94lrn0dqsz0eas6"
         ]
       },
       "staking": {
@@ -26704,7 +27173,11 @@ const configs = {
           "0xbF4cFccd11257e568A936a7867D138f54A43cffa"
         ],
         "tokens": [
-          ADDRESSES.ethereum.USDC 
+          ADDRESSES.ethereum.USDC,
+          "0x6A9A65B84843F5fD4aC9a0471C4fc11AFfFBce4a", // enzoBTC
+          "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c", // aEthUSDC
+          ADDRESSES.ethereum.WSTETH,
+          "0x8F18f2C97d2f5EC0e1d5B91c1D2ce245a9151972" // sUSD1+
         ]
       }
     }
@@ -26799,6 +27272,13 @@ const configs = {
           ],
           [
             [
+              ADDRESSES.tron.USDT,
+              "TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz"
+            ],
+            "THJCvwFmu6uDqKY59JbULHDgfddy2Zojty"
+          ],
+          [
+            [
               ADDRESSES.tron.USDC,
               ADDRESSES.tron.USDT
             ],
@@ -26847,6 +27327,14 @@ const configs = {
         "addr1z8srqftqemf0mjlukfszd97ljuxdp44r372txfcr75wrz2auzrlrz2kdd83wzt9u9n9qt2swgvhrmmn96k55nq6yuj4qw992w9",
         "addr1z94tv2296rvdv2ywysankephl7wqnx3cuzyz3r66dd79azlsu9a4r0qcjc3ew3gwkcjjy27wn3gsewptyyaanncha2pqllrfym",
         "addr1x9x70xsvzuvqqv9l7npksfwtd6vu4gq8h33j77y4vx3x64jrnxqnmtv3hdu2t6chcfhl2zzjh36a87nmd6dwsu3jenqskqe4x0"
+      ]
+    },
+  },
+  "sundaeswap-v4": {
+    "methodology": "Counts the tokens held in SundaeSwap V4 pool UTxOs at the V4 pool script address.",
+    "cardano": {
+      "owners": [
+        "addr1zysundaev4jxq60ehm8tlz6v8nk6lpxpnvgfa2jeszs55f4uzrlrz2kdd83wzt9u9n9qt2swgvhrmmn96k55nq6yuj4qeujly6"
       ]
     },
   },
@@ -27047,6 +27535,19 @@ const configs = {
           "0x6F3Ad49e287c2dC12aA5f0bD9e8173C57d1AdECa"
         ]
       ]
+    },
+  },
+  "swan-dao": {
+    "methodology": "TVL is the wstETH collateral and the sUSDS PSM reserves held by the Swan DAO Monolith lender. Staking is the SWAN held by the sSWAN staking contract.",
+    "doublecounted": true, // lender comes from the Monolith factory, also counted in monolith-market
+    "ethereum": {
+      "tvl": {
+        "owner": "0x4ed5c72816aBc1b67ac31DdAbE31cff4a8c56a15",
+        "tokens": [ADDRESSES.ethereum.WSTETH, ADDRESSES.ethereum.sUSDS]
+      },
+      "staking": {
+        "__staking": ["0xcBC108384e874D9B0436adE3918685BaA709e48c", "0xD0a32F6d4850F9D6DF7d4F8f84af1Fcd3Cf993CC"]
+      }
     },
   },
   "swell-l2-farm": {
@@ -27376,6 +27877,14 @@ const configs = {
       ]
     },
   },
+  "taifoon": {
+    "methodology": "TVL is the ICP held on the ICP ledger by the tICP bridge custody canister (dkafq-4aaaa-aaaaj-a6ysq-cai, default account). It backs the tICP released on Base, Arc and Robinhood Chain.",
+    "icp": {
+      "owners": [
+        "dkafq-4aaaa-aaaaj-a6ysq-cai"
+      ]
+    },
+  },
   "tangent-protocol": {
     "cardano": {
       "tvl": {
@@ -27545,6 +28054,19 @@ const configs = {
       "logCalls": true
     },
   },
+  "tezex": {
+    "methodology": "Counts native XTZ and token balances held by TEZEX liquidity pool contracts on Tezos, including unclaimed fees held in the pools. Excludes Sirius and other third-party pools accessible through the TEZEX interface.",
+    "start": "2025-12-18",
+    "timetravel": false,
+    "tezos": {
+      "owners": [
+        "KT1VqphtqcszFRi9gzhLTgMBopDw1xQ1UzBd",
+        "KT1C9RPUSsF4pYuMWBCUM7UReuCqdivWqsMM",
+        "KT19FfCZgzcAuRxXxNRgAJ5i4pRtvBWFtGKH"
+      ],
+      "includeTezos": true
+    },
+  },
   "tezos-baking": {
     "methodology": "Liquidity on tezos' tzBTC-XTZ pair",
     "tezos": {
@@ -27566,12 +28088,18 @@ const configs = {
     },
   },
   "the-lifedao": {
-    "methodology": "TVL is calculated by unwrapping the Savings Vault's Uniswap V3 USDC/USDT LP position on Arbitrum into its underlying token balances.",
+    "methodology": "Counts idle USDC in the Savings Vault and BTC-ETH Investment Vault, the Uniswap V3 LP positions both vaults hold (USDC/USDT and WBTC/WETH), and idle WBTC/WETH in the BTC-ETH strategy, on Arbitrum.",
     "arbitrum": {
-      "owner": "0x6d1bD94Cd572e51Aa018aE6Bf909BA61F8F8d4f9",
+      "owners": [
+        "0x6d1bD94Cd572e51Aa018aE6Bf909BA61F8F8d4f9",
+        "0x86565284b9e6c29da4c401b3C59128F8672C216D",
+        "0x317c1b07442bb945FF139517c0F6fa91d0C0d0b7"
+      ],
       "resolveUniV3": true,
       "tokens": [
-        ADDRESSES.arbitrum.USDC
+        ADDRESSES.arbitrum.USDC_CIRCLE,
+        ADDRESSES.arbitrum.WBTC,
+        ADDRESSES.arbitrum.WETH
       ]
     },
   },
@@ -27631,6 +28159,19 @@ const configs = {
       "owner": "0x428aef7fb31e4e86162d62d4530a4dd7232d953d",
       "tokens": [
         ADDRESSES.null
+      ]
+    },
+  },
+  "tine": {
+    "doublecounted": true,
+    "start": "2026-11-25",
+    "methodology": "Counts the wstETH held by the Tine savings contract.",
+    "ethereum": {
+      "tokensAndOwners": [
+        [
+          "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
+          "0x9d0d94339707b8Ad977A68d9322Df81791643B7E"
+        ]
       ]
     },
   },
@@ -27875,6 +28416,7 @@ const configs = {
     },
   },
   "traddify": {
+    deadFrom: '2026-09-30',
     "methodology": "We count the WKAVA on 0xA7f3d2dEa7a53E7A9FEbBdE5Cf7C69d39D065030",
     "kava": {
       "tokens": [
@@ -27904,6 +28446,21 @@ const configs = {
       ],
       "tokens": [
         ADDRESSES.null
+      ]
+    },
+  },
+  "trestly": {
+    "methodology": "TVL is the USDT locked in the Trestly vault on Ethereum and BNB Chain, which backs kUSDT on Kaspa 1:1 (it includes bridge fees not yet withdrawn).",
+    "ethereum": {
+      "owner": "0xfa9869982542FB20baD929789B252b7b06EeE10e",
+      "tokens": [
+        ADDRESSES.ethereum.USDT
+      ]
+    },
+    "bsc": {
+      "owner": "0xfa9869982542FB20baD929789B252b7b06EeE10e",
+      "tokens": [
+        ADDRESSES.bsc.USDT
       ]
     },
   },
@@ -28894,6 +29451,16 @@ const configs = {
       ]
     },
   },
+  "vistapex": {
+    "methodology": "TVL is the USDC held in the Vistapex Perps DepositPool contract on Avalanche, where traders deposit their collateral.",
+    "start": "2026-10-20",
+    "avax": {
+      "owner": "0x4D1bE1E2EdB9d6053d6054Ecf343d232B16f146F", // DepositPool
+      "tokens": [
+        ADDRESSES.avax.USDC
+      ]
+    },
+  },
   "volcano": {
     "blast": {
       "tokensAndOwners": [
@@ -29339,6 +29906,28 @@ const configs = {
         ],
         "tokens": [
           ADDRESSES.null
+        ]
+      }
+    },
+  },
+  "xitcoin": {
+    "methodology": "TVL counts the CRO held by the Xitcoin Market (payments for sold positions not yet withdrawn by their sellers). Staking counts the XTC held by the Xitcoin Vault: users' locked positions (including those listed for sale on the Market) and the Vault's XTC reward reserve.",
+    "start": "2026-10-08",
+    "cronos": {
+      "tvl": {
+        "owners": [
+          "0x0ea3df26F143017d4057B69734F9a99446C636FC"
+        ],
+        "tokens": [
+          ADDRESSES.null
+        ]
+      },
+      "staking": {
+        "owners": [
+          "0x7396C304bC7Ba6B169F8aC230C9e63Da8B77Fd15"
+        ],
+        "tokens": [
+          "0xe45fe733bc8617fa6dac8437fc44b5fffa949991"
         ]
       }
     },
@@ -41521,17 +42110,25 @@ const configs = {
   },
   "yieldcore": {
     "start": "2026-02-06",
-    "methodology": "TVL is calculated as the total USDT deposited by users into YieldCore bonds & Krystal vault",
+    "methodology": "Counts USDT held by the YieldCore bond contracts (v3, v4.3.1, v4.3.2) and USDT plus PancakeSwap/Uniswap V3 LP positions held by the protocol's Krystal vaults.",
     "bsc": {
       "tokens": [
         ADDRESSES.bsc.USDT
       ],
       "owners": [
-        "0x2375Fcc2a256425228aA94d7100093230761639e",
+        "0x2375Fcc2a256425228aA94d7100093230761639e", // v3
         "0x6D6CDf89Cc565A04f0Ba99A1Dc13d43d0d005E4E", // v4.3.1
         "0x903407687486b3ae60746622D06b2eD3D75EaCAb", // v4.3.2
-        "0xeE9dd48b2Aa7Ab67534c6Da5E1cD261263d46ef7"
-      ]
+        // Krystal PrivateVaults owned by the protocol wallet
+        "0xeE9dd48b2Aa7Ab67534c6Da5E1cD261263d46ef7",
+        "0x5e910c45611b401c6bbd6d9c85e4a228b4f5fac1",
+        "0xde5da338479e1c5751e7243eb1bd750ec4e5a91f",
+        "0x9fd253eeca51aa8cef55d8eb2fedd22b72fab3fd",
+        "0x3322a1084b905cad729abcc6f02c52bbfbcbdf55",
+        "0xad0d5df9316ca451707fae2ea3e079d368e80ba3",
+        "0x4f84d1f9ae79363008870dacf7d50e4385166c9f"
+      ],
+      "resolveUniV3": true
     },
   },
   "yieldwars": {
@@ -41722,39 +42319,63 @@ const configs = {
     },
   },
   "zerc20": {
-    "methodology": "TVL is the underlying ETH, USDC, BNB and JPYC held by the zERC20 LiquidityManager contracts, which custody the assets users deposit when wrapping into zETH, zUSDC, zBNB and zJPYC.",
+    // v2 (October 2026) holds each asset in its zToken contract, at the same address on
+    // every chain; v1's LiquidityManagers still hold what remains of the original protocol.
+    // Source: docs.zerc20.io/developers/contracts. Token supply is deliberately not used:
+    // private transfers strand tokens in burn addresses, so supply runs 2-10x above backing.
+    "methodology": "TVL is the underlying asset held by zERC20's contracts. In v2, each zToken (zETH, zBNB and zPOL for native coins, plus zUSDC and zJPYC) holds its own backing; the v1 LiquidityManagers still hold what remains of the original protocol. Token supply is not used, because private transfers strand tokens in burn addresses and inflate it.",
     "ethereum": {
       "tokensAndOwners": [
-        [ADDRESSES.null, "0xcc10b7098fef1ab2f0ff3be91d2a7b3230b90cf0"], // zETH LM
-        [ADDRESSES.ethereum.USDC, "0x04be137df79be7b5f3314c4a84d1c5e0d99bd477"], // zUSDC LM
+        [ADDRESSES.null, "0xc544e6df95e76078ae19f11b9f7afaef8ef62d14"], // v2 zETH
+        [ADDRESSES.ethereum.USDC, "0x421976f8270dca7d3089020c76c672b063bed3b1"], // v2 zUSDC
+        [ADDRESSES.null, "0xcc10b7098fef1ab2f0ff3be91d2a7b3230b90cf0"], // v1 zETH LM
+        [ADDRESSES.ethereum.USDC, "0x04be137df79be7b5f3314c4a84d1c5e0d99bd477"], // v1 zUSDC LM
       ],
     },
     "arbitrum": {
       "tokensAndOwners": [
-        [ADDRESSES.null, "0xcc10b7098fef1ab2f0ff3be91d2a7b3230b90cf0"], // zETH LM
-        [ADDRESSES.arbitrum.USDC_CIRCLE, "0x04be137df79be7b5f3314c4a84d1c5e0d99bd477"], // zUSDC LM
+        [ADDRESSES.null, "0xc544e6df95e76078ae19f11b9f7afaef8ef62d14"], // v2 zETH
+        [ADDRESSES.arbitrum.USDC_CIRCLE, "0x421976f8270dca7d3089020c76c672b063bed3b1"], // v2 zUSDC
+        [ADDRESSES.null, "0xcc10b7098fef1ab2f0ff3be91d2a7b3230b90cf0"], // v1 zETH LM
+        [ADDRESSES.arbitrum.USDC_CIRCLE, "0x04be137df79be7b5f3314c4a84d1c5e0d99bd477"], // v1 zUSDC LM
       ],
     },
     "base": {
       "tokensAndOwners": [
-        [ADDRESSES.null, "0xcc10b7098fef1ab2f0ff3be91d2a7b3230b90cf0"], // zETH LM
-        [ADDRESSES.base.USDC, "0x04be137df79be7b5f3314c4a84d1c5e0d99bd477"], // zUSDC LM
+        [ADDRESSES.null, "0xc544e6df95e76078ae19f11b9f7afaef8ef62d14"], // v2 zETH
+        [ADDRESSES.base.USDC, "0x421976f8270dca7d3089020c76c672b063bed3b1"], // v2 zUSDC
+        [ADDRESSES.null, "0xcc10b7098fef1ab2f0ff3be91d2a7b3230b90cf0"], // v1 zETH LM
+        [ADDRESSES.base.USDC, "0x04be137df79be7b5f3314c4a84d1c5e0d99bd477"], // v1 zUSDC LM
       ],
     },
     "bsc": {
       "tokensAndOwners": [
-        [ADDRESSES.null, "0x39cc069df606c7bc8c79b0add0696bcaf548efd9"], // zBNB LM
+        [ADDRESSES.null, "0xc544e6df95e76078ae19f11b9f7afaef8ef62d14"], // v2 zBNB
+        [ADDRESSES.null, "0x39cc069df606c7bc8c79b0add0696bcaf548efd9"], // v1 zBNB LM
       ],
     },
     "polygon": {
       "tokensAndOwners": [
-        ["0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", "0x12609c3a7a1a212953417c90472cdcf034965a1c"], // JPYC in zJPYC LM
+        [ADDRESSES.null, "0xc544e6df95e76078ae19f11b9f7afaef8ef62d14"], // v2 zPOL
+        [ADDRESSES.polygon.USDC_CIRCLE, "0x421976f8270dca7d3089020c76c672b063bed3b1"], // v2 zUSDC
+        ["0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", "0x6c36c042e7a225898d993192f2679da3bfed1e81"], // JPYC in v2 zJPYC
+        ["0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", "0x12609c3a7a1a212953417c90472cdcf034965a1c"], // JPYC in v1 zJPYC LM
       ],
     },
     "klaytn": {
+      // v1 only: Kaia is not part of v2.
       "tokensAndOwners": [
-        ["0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", "0x12609c3a7a1a212953417c90472cdcf034965a1c"], // JPYC in zJPYC LM (Kaia)
+        ["0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", "0x12609c3a7a1a212953417c90472cdcf034965a1c"], // JPYC in v1 zJPYC LM (Kaia)
       ],
+    },
+  },
+  "zkapi": {
+    "methodology": "TVL is the ETH escrowed in the ZkApiVault contract, which users prepay for anonymous API access.",
+    "ethereum": {
+      "owner": "0x4386FDbdA35D995beB3BF8625118Ec5982ec81fe",
+      "tokens": [
+        ADDRESSES.null
+      ]
     },
   },
   "zkasino": {
